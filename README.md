@@ -80,7 +80,7 @@ The `samples/` folder contains the two example request inputs. Final JSON and Ma
 
 ## Deployment
 
-The repository supports a single-origin Vercel deployment through `index.py` and `vercel.json`. Vercel builds the React client and serves it from the FastAPI app. Set `GROQ_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, and `CHECKPOINT_DATABASE_URL` in Vercel's project environment settings. `CHECKPOINT_DATABASE_URL` must point to a PostgreSQL database; the app uses LangGraph's PostgreSQL checkpointer when configured, and falls back to `InMemorySaver` only for local development. The run state then survives function restarts and can be resumed across instances.
+The repository supports a single-origin Vercel deployment through `index.py` and `vercel.json`. Vercel builds the React client and serves it from the FastAPI app. Set `GROQ_API_KEY` and the Adzuna app ID/key in Vercel's project environment settings, and connect a Neon database for persistent state. Neon supplies `DATABASE_URL`; the app also accepts `CHECKPOINT_DATABASE_URL`. The app uses LangGraph's PostgreSQL checkpointer when configured, and falls back to `InMemorySaver` only for local development. The run state then survives function restarts and can be resumed across instances.
 
 The `backend/render.yaml` Blueprint remains available for a Render deployment. It uses Render's free web-service plan and static site, with service URLs linked through Blueprint references.
 
