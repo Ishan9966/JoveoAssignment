@@ -53,6 +53,10 @@ class BatchInput(TypedDict):
     batch: list[dict[str, Any]]
 
 
+ANALYSIS_BATCH_SIZE = 20
+ANALYSIS_DESCRIPTION_LIMIT = 600
+
+
 class NarrativeInsight(BaseModel):
     finding: str
     evidence_metric: Literal["relevant_postings", "salary_disclosure_count", "top_employer", "top_skill", "recent_postings"]
@@ -300,11 +304,24 @@ def broaden_search(state: ResearchState) -> dict[str, Any]:
 
 def prepare_batches(state: ResearchState) -> dict[str, Any]:
     postings = state.get("relevant_postings", [])
-    batch_size = 100
-    batches = [postings[index:index + batch_size] for index in range(0, len(postings), batch_size)]
+    batches = [
+        postings[index:index + ANALYSIS_BATCH_SIZE]
+        for index in range(0, len(postings), ANALYSIS_BATCH_SIZE)
+    ]
     if not batches:
         batches = [[]]
     return {"batches": batches, "batch_results": [], "run_status": "analysing_market"}
+
+
+def _compact_batch(batch: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": posting.get("id"),
+            "title": posting.get("title"),
+            "description": (posting.get("description") or "")[:ANALYSIS_DESCRIPTION_LIMIT],
+        }
+        for posting in batch
+    ]
 
 
 def dispatch_batches(state: ResearchState) -> list[Send]:
@@ -315,14 +332,7 @@ def analyse_batch(state: BatchInput) -> dict[str, Any]:
     batch = state.get("batch", [])
     if not batch:
         return {"batch_results": [{"skill_mentions": [], "notable_patterns": []}]}
-    compact = [
-        {
-            "id": posting.get("id"),
-            "title": posting.get("title"),
-            "description": (posting.get("description") or "")[:1200],
-        }
-        for posting in batch
-    ]
+    compact = _compact_batch(batch)
     extractor = _llm().with_structured_output(BatchAnalysis, method="json_schema")
     result = extractor.invoke([
         SystemMessage(content=(

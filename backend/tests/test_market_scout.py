@@ -6,7 +6,18 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from backend.app.graph import MarketNarrative, NarrativeInsight, dispatch_batches, graph, route_clarity, route_sufficiency
+from backend.app.graph import (
+    ANALYSIS_BATCH_SIZE,
+    ANALYSIS_DESCRIPTION_LIMIT,
+    MarketNarrative,
+    NarrativeInsight,
+    _compact_batch,
+    dispatch_batches,
+    graph,
+    prepare_batches,
+    route_clarity,
+    route_sufficiency,
+)
 from backend.app.main import app
 from backend.app.postings import annualized_salary, normalize_and_deduplicate, normalize_posting, relevant_postings
 from backend.app.schemas import BatchAnalysis, ClarityAssessment, HiringRequest, SearchPlan, SkillMention
@@ -75,6 +86,19 @@ class GraphRoutingTests(unittest.TestCase):
         sends = dispatch_batches({"batches": batches})
         self.assertEqual(len(sends), 3)
         self.assertTrue(all(send.node == "analyse_batch" for send in sends))
+
+    def test_analysis_batches_and_descriptions_stay_within_request_limits(self):
+        postings = [
+            {"id": str(index), "description": "x" * (ANALYSIS_DESCRIPTION_LIMIT + 50)}
+            for index in range(ANALYSIS_BATCH_SIZE * 2 + 1)
+        ]
+        prepared = prepare_batches({"relevant_postings": postings})
+        batches = prepared["batches"]
+        compact = _compact_batch(batches[0])
+
+        self.assertEqual([len(batch) for batch in batches], [ANALYSIS_BATCH_SIZE, ANALYSIS_BATCH_SIZE, 1])
+        self.assertEqual(sum(map(len, batches)), len(postings))
+        self.assertTrue(all(len(item["description"]) == ANALYSIS_DESCRIPTION_LIMIT for item in compact))
 
 
 class ApiSmokeTests(unittest.TestCase):

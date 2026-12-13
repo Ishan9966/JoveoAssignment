@@ -14,6 +14,8 @@ from .schemas import ResearchResume, ResearchStart
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("talent_market_scout")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 settings = get_settings()
 
 app = FastAPI(
@@ -89,7 +91,10 @@ def start_research(body: ResearchStart) -> dict[str, Any]:
         raise
     except Exception as exc:
         # Do not return exception text: provider errors can contain request details.
-        logger.error("Research run failed (%s).", type(exc).__name__)
+        logger.error(
+            "Research run failed (%s, upstream_status=%s).",
+            type(exc).__name__, getattr(exc, "status_code", None),
+        )
         raise HTTPException(status_code=502, detail="The research run failed. Check server logs and configuration.") from None
 
 
@@ -119,7 +124,10 @@ def resume_research(run_id: str, body: ResearchResume) -> dict[str, Any]:
         result = resume_run(run_id, body.response)
         return _run_response(run_id, result)
     except Exception as exc:
-        logger.error("Research resume failed (%s).", type(exc).__name__)
+        logger.error(
+            "Research resume failed (%s, upstream_status=%s).",
+            type(exc).__name__, getattr(exc, "status_code", None),
+        )
         raise HTTPException(status_code=502, detail="The research run could not be resumed.") from None
 
 
