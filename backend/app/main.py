@@ -6,8 +6,9 @@ from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
-from .config import get_settings
+from .config import PROJECT_ROOT, get_settings
 from .graph import get_run_state, invoke_new, resume_run
 from .schemas import ResearchResume, ResearchStart
 
@@ -128,3 +129,8 @@ def research_report(run_id: str) -> dict[str, Any]:
     if payload.get("report") is None:
         raise HTTPException(status_code=409, detail="The research brief is not ready yet.")
     return {"report": payload["report"], "markdown": payload["report_markdown"]}
+
+
+frontend_dist = PROJECT_ROOT / "frontend" / "dist"
+if frontend_dist.is_dir():
+    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")

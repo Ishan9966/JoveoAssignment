@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import operator
 import re
 from collections import Counter
@@ -11,8 +12,10 @@ from typing import Annotated, Any, Literal, TypedDict
 from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Send, interrupt
+from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
 
 from .config import get_settings
@@ -557,7 +560,7 @@ def finish_cancelled(state: ResearchState) -> dict[str, Any]:
     return {"run_status": "cancelled"}
 
 
-def build_graph():
+def build_graph(checkpointer=None):
     builder = StateGraph(ResearchState)
     builder.add_node("intake_request", intake_request)
     builder.add_node("check_clarity", check_clarity)
@@ -585,10 +588,28 @@ def build_graph():
     builder.add_edge("aggregate_results", "generate_brief")
     builder.add_edge("generate_brief", END)
     builder.add_edge("finish_cancelled", END)
-    return builder.compile(checkpointer=InMemorySaver())
+    return builder.compile(checkpointer=checkpointer or InMemorySaver())
 
 
-graph = build_graph()
+def _configured_checkpointer():
+    database_url = get_settings().checkpoint_database_url
+    if not database_url:
+        if os.environ.get("VERCEL") == "1":
+            raise RuntimeError("CHECKPOINT_DATABASE_URL must be set for Vercel deployments.")
+        return InMemorySaver()
+    pool = ConnectionPool(
+        conninfo=database_url,
+        min_size=1,
+        max_size=4,
+        kwargs={"autocommit": True, "prepare_threshold": 0},
+        open=True,
+    )
+    saver = PostgresSaver(pool)
+    saver.setup()
+    return saver
+
+
+graph = build_graph(_configured_checkpointer())
 
 
 def invoke_new(request: HiringRequest, thread_id: str) -> dict[str, Any]:

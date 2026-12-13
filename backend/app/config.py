@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     adzuna_app_key: str = Field(default="", validation_alias=AliasChoices("ADZUNA_APP_KEY", "ADZUNA_API_KEY"))
     adzuna_base_url: str = "https://api.adzuna.com/v1/api"
     frontend_origin: str = "http://localhost:5173"
+    checkpoint_database_url: str = ""
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
