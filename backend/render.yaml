@@ -16,7 +16,10 @@ services:
       - key: ADZUNA_APP_KEY
         sync: false
       - key: FRONTEND_ORIGIN
-        sync: false
+        fromService:
+          type: web
+          name: joveo-talent-market-scout-ui
+          envVarKey: RENDER_EXTERNAL_URL
   - type: web
     name: joveo-talent-market-scout-ui
     runtime: static
@@ -24,4 +27,7 @@ services:
     staticPublishPath: frontend/dist
     envVars:
       - key: VITE_API_URL
-        sync: false
+        fromService:
+          type: web
+          name: joveo-talent-market-scout-api
+          envVarKey: RENDER_EXTERNAL_URL
