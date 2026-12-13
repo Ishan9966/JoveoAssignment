@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+Joveo_Talent_Agent_Assessment.pdf
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+.vite/
+*.log
+.DS_Store
+Joveo_Talent_Market_Scout_Project_Handoff.md
